@@ -49,14 +49,22 @@ export function parseDate(value,field="date"){
   if(!Number.isFinite(ms)) throw new TypeError(field+" is invalid.");
   return ms;
 }
-function labelsFor(item){
-  if(!Array.isArray(item.labels)) return null;
-  return [...new Set(item.labels.map(label=>cleanText(typeof label==="string"?label:label?.name)).filter(Boolean))];
+function metadataNames(values,field){
+  if(!Array.isArray(values)) return null;
+  const names=values.map(value=>typeof value==="string"?value:value?.[field]);
+  // Malformed or mixed metadata is unknown, never evidence of an empty queue.
+  if(names.some(name=>typeof name!=="string"||!cleanText(name))) return null;
+  return [...new Set(names.map(cleanText))];
 }
-function assigneesFor(item){
-  if(!Array.isArray(item.assignees)) return null;
-  return item.assignees.map(value=>cleanText(typeof value==="string"?value:value?.login)).filter(Boolean);
-}
+const NEXT_STEPS={
+  "updated-after-snapshot":"Refresh the snapshot and verify its reference date.",
+  "inactive":"Read the latest discussion and check whether the item still needs work.",
+  "unlabelled":"Check the issue or PR scope and apply a relevant existing label if appropriate.",
+  "unassigned":"Check ownership and ask for a volunteer or assign only with agreement.",
+  "draft":"Confirm the author's intended next step; do not treat the draft as ready for review.",
+  "check-review-status":"Inspect the actual PR reviews and checks before requesting review or merging."
+};
+
 export function triageSnapshot(snapshot,options={}){
   if(!snapshot||!Array.isArray(snapshot.issues)||!Array.isArray(snapshot.pullRequests)) throw new TypeError("Snapshot must contain issues and pullRequests arrays.");
   if(snapshot.issues.length+snapshot.pullRequests.length>5000) throw new RangeError("Snapshot limit is 5,000 combined items.");
@@ -72,7 +80,7 @@ export function triageSnapshot(snapshot,options={}){
       if(seen.has(item.number)) throw new TypeError("Duplicate open item number #"+item.number+".");
       seen.add(item.number);
       const updated=parseDate(item.updated_at,"updated_at"),ageDays=Math.max(0,Math.floor((now-updated)/86400000));
-      const labels=labelsFor(item),assignees=assigneesFor(item);
+      const labels=metadataNames(item.labels,"name"),assignees=metadataNames(item.assignees,"login");
       const draft=type==="pull-request"&&typeof item.draft==="boolean"?item.draft:null;
       const signals=[];
       if(updated>now)signals.push("updated-after-snapshot");
@@ -81,7 +89,7 @@ export function triageSnapshot(snapshot,options={}){
       if(type==="issue"&&assignees?.length===0)signals.push("unassigned");
       if(draft===true)signals.push("draft");
       if(type==="pull-request"&&draft===false&&ageDays>=staleDays)signals.push("check-review-status");
-      items.push({number:item.number,type,title:cleanText(item.title).slice(0,512),updatedAt:new Date(updated).toISOString(),ageDays,labels,assignees,draft,signals});
+      items.push({number:item.number,type,title:cleanText(item.title).slice(0,512),updatedAt:new Date(updated).toISOString(),ageDays,labels,assignees,draft,signals,nextSteps:signals.map(signal=>NEXT_STEPS[signal])});
     }
   }
   items.sort((a,b)=>Number(b.signals.includes("inactive"))-Number(a.signals.includes("inactive"))||b.ageDays-a.ageDays||a.number-b.number);
@@ -106,6 +114,7 @@ export function renderReport(report,format="text"){
     lines.push("Open issues: "+report.counts.issues+"; open PRs: "+report.counts.pullRequests+"; inactive: "+report.counts.inactive,"");
     for(const item of report.items){
       lines.push("- "+(item.type==="issue"?"Issue":"PR")+" #"+item.number+": "+(markdown?md(item.title):cleanText(item.title))+" — "+item.ageDays+"d since update; "+(item.signals.join(", ")||"no tracked signals"));
+      for(const step of item.nextSteps??[])lines.push("  - Next: "+(markdown?md(step):step));
     }
     if(!report.items.length)lines.push("No open items in the snapshot.");
   }else throw new TypeError("Unknown report kind.");

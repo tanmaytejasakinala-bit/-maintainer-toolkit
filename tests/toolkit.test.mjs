@@ -176,3 +176,19 @@ test("CLI help lists actual audit check IDs",()=>{
   assert.equal(run.status,0);
   assert.ok(run.stdout.includes("Audit check IDs: "+CHECK_IDS.join(", ")));
 });
+
+
+test("malformed or mixed metadata never implies absent labels or assignees",()=>{
+  const r=triageSnapshot(snapshot([issue(1,{labels:[{}],assignees:[null]}),issue(2,{labels:[{name:"bug"},{}],assignees:["dev"," "]}),issue(3,{labels:[],assignees:[]}),issue(4,{labels:null,assignees:null})]));
+  for(const n of [1,2,4]){const i=r.items.find(x=>x.number===n);assert.equal(i.labels,null);assert.equal(i.assignees,null);assert.ok(!i.signals.includes("unlabelled"));assert.ok(!i.signals.includes("unassigned"));}
+  assert.equal(r.counts.unlabelled,1);assert.equal(r.counts.unassignedIssues,1);
+});
+test("triage translates observed signals into deterministic human-review steps",()=>{
+  const r=triageSnapshot(snapshot([issue(1)],[pr(4,{draft:true}),pr(5,{draft:false})]));
+  for(const i of r.items)assert.equal(i.nextSteps.length,i.signals.length);
+  const draft=r.items.find(x=>x.number===4);assert.ok(draft.nextSteps.some(s=>s.includes("not treat the draft as ready")));
+  assert.ok(r.items.find(x=>x.number===5).nextSteps.some(s=>s.includes("actual PR reviews")));
+  assert.ok(renderReport(r,"text").includes("Next: Read the latest discussion"));
+  assert.ok(renderReport(r,"markdown").includes("Next: "));
+  assert.deepEqual(JSON.parse(renderReport(r,"json")).items[0].nextSteps,r.items[0].nextSteps);
+});
