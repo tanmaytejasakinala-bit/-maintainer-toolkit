@@ -1,0 +1,71 @@
+name: Publish verified v0.1.0
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/release.yml"
+      - "docs/release-v0.1.0.md"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: release-v0.1.0
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.repository_id == '1516008132' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: [22, 24]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm test
+      - run: node bin/maintainer-toolkit.mjs audit . --require readme,license,contributing,security,ci,tests --format json
+      - run: node bin/maintainer-toolkit.mjs triage --snapshot examples/snapshot.json --format json
+      - name: Build and verify versioned distribution
+        if: matrix.node == 22
+        run: |
+          test "$(node -p "require('./package.json').version")" = "0.1.0"
+          mkdir -p "$RUNNER_TEMP/distribution" "$RUNNER_TEMP/unpacked"
+          npm pack --pack-destination "$RUNNER_TEMP/distribution"
+          tar -xzf "$RUNNER_TEMP"/distribution/*.tgz -C "$RUNNER_TEMP/unpacked"
+          node "$RUNNER_TEMP/unpacked/package/bin/maintainer-toolkit.mjs" --version | grep -Fx '0.1.0'
+          node "$RUNNER_TEMP/unpacked/package/bin/maintainer-toolkit.mjs" triage --snapshot examples/snapshot.json --format json
+          cp docs/release-v0.1.0.md "$RUNNER_TEMP/distribution/RELEASE-NOTES.md"
+          cd "$RUNNER_TEMP/distribution"
+          sha256sum *.tgz > SHA256SUMS.txt
+          sha256sum -c SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        if: matrix.node == 22
+        with:
+          name: verified-release-v0.1.0
+          path: ${{ runner.temp }}/distribution/*
+          if-no-files-found: error
+  publish:
+    if: github.repository_id == '1516008132' && github.ref == 'refs/heads/main'
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-release-v0.1.0
+          path: distribution
+      - name: Verify checksum and publish once
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd distribution
+          sha256sum -c SHA256SUMS.txt
+          if gh release view v0.1.0 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release already exists; refusing to overwrite."
+            exit 1
+          fi
+          gh release create v0.1.0 *.tgz SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Maintainer Toolkit v0.1.0" --notes-file RELEASE-NOTES.md
