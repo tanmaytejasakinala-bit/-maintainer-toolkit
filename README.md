@@ -32,6 +32,6 @@ Provide a JSON object with repository, asOf (ISO date/time), issues and pullRequ
 See the [AdaptEd case study](docs/adapted-case-study.md) for a real maintainer-side triage example and documented action. This is not independent adoption.
 
 ## Development and feedback
-See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md), and the [maintenance guide](docs/maintenance.md). The package is not published to npm. Verified distributions, when available, are attached to the repository's GitHub Releases. Version 0.1.0 is the first pre-1.0 release series; command behavior and report schema may evolve. Feedback from actual maintainers is welcome, especially false positives and workflow gaps.
+See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md), and the [maintenance guide](docs/maintenance.md). The package is not published to npm. Verified distributions, when available, are attached to the repository's [GitHub Releases](../../releases). The 0.1.x series is pre-1.0; command behavior and report schema may evolve. Feedback from actual maintainers is welcome, especially false positives and workflow gaps.
 
 Licensed under MIT.

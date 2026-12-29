@@ -29,7 +29,7 @@ function int(value,name,min,max){
 async function main(argv){
   const [command,...args]=argv;
   if(!command||command==="--help"||command==="-h"){console.log(HELP);return;}
-  if(command==="--version"){console.log("0.1.0");return;}
+  if(command==="--version"){console.log("0.1.1");return;}
   if(!["audit","triage"].includes(command))throw new TypeError("Unknown command. See --help.");
   const general={format:{type:"string",default:"text"},help:{type:"boolean",short:"h"}};
   const options=command==="audit"?{...general,require:{type:"string"},"max-entries":{type:"string",default:"20000"}}:

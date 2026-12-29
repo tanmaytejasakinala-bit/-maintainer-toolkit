@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.1
 
 - Avoid false unlabelled/unassigned signals when snapshot metadata is malformed or incomplete.
 - Provide deterministic suggested human-review steps for tracked triage signals.
