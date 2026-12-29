@@ -18,14 +18,14 @@ The supplied snapshot is fictional. The local audit and snapshot triage work off
 ## Commands
 
 - **audit**: detects conventional maintenance files, CI workflows and test paths. Presence is not proof that documentation is good, tests pass, or a license is legally appropriate. A truncated scan cannot reliably report missing paths.
-- **triage**: lists observations such as missing issue labels, unassigned issues, inactivity and draft/non-draft PRs. It does not decide that stale issues should be closed or that a PR is ready to merge.
+- **triage**: lists observations such as missing issue labels, unassigned issues, inactivity and draft/non-draft PRs. Each observed signal includes a concrete suggested human-review step in text, Markdown and JSON (`nextSteps`). It does not decide that stale issues should be closed or that a PR is ready to merge.
 - **--format**: text (default), markdown or JSON.
 - **--require**: comma-separated audit check IDs (use --help or JSON output to inspect available checks). Exit 1 if any required check is not present. Invalid usage, inaccessible data or request failure exits 2. Otherwise exits 0.
 
 Live triage defaults to two pages each of issues and PRs, capped at five pages by option. Large queues can be incomplete. Use the reported completeness flags. GitHub rate limits may require retrying later; no retries are performed automatically. Issue bodies and comments are not part of the output. Review status is not fetched. Treat issue/PR titles and any private repository report as potentially sensitive.
 
 ### Offline snapshots
-Provide a JSON object with repository, asOf (ISO date/time), issues and pullRequests arrays. Items have a unique positive number, title, state, updated_at, and optional labels, assignees and (for PRs) draft. Omitted metadata is treated as unknown rather than empty. See examples/snapshot.json for a reproducible example.
+Provide a JSON object with repository, asOf (ISO date/time), issues and pullRequests arrays. Items have a unique positive number, title, state, updated_at, and optional labels, assignees and (for PRs) draft. Omitted or malformed metadata (including mixed valid/invalid array entries) is treated as unknown (`null`) rather than empty; genuine empty arrays remain distinct. See examples/snapshot.json for a reproducible example.
 
 ## Observed maintainer use
 
