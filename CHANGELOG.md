@@ -1,9 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.2.0
 
 - Add a read-only composite GitHub Action for repository audit checks, with advisory and explicitly enforced modes and workspace boundary validation.
-
 - Exclude GitHub issue chooser configuration from issue-template audit evidence (external AI-assisted static feedback in issue #2; tracked as #6).
 
 ## 0.1.1

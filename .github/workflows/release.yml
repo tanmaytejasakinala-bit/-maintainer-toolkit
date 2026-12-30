@@ -1,15 +1,15 @@
-name: Publish verified v0.1.1
+name: Publish verified v0.2.0
 on:
   push:
     branches: [main]
     paths:
       - ".github/workflows/release.yml"
-      - "docs/release-v0.1.1.md"
+      - "docs/release-v0.2.0.md"
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: release-v0.1.1
+  group: release-v0.2.0
   cancel-in-progress: false
 jobs:
   verify:
@@ -28,23 +28,27 @@ jobs:
       - run: npm test
       - run: node bin/maintainer-toolkit.mjs audit . --require readme,license,contributing,security,ci,tests --format json
       - run: node bin/maintainer-toolkit.mjs triage --snapshot examples/snapshot.json --format json
+      - name: Verify composite action on the release commit
+        uses: ./
+        with:
+          required-checks: readme,license,tests
       - name: Build and verify versioned distribution
         if: matrix.node == 22
         run: |
-          test "$(node -p "require('./package.json').version")" = "0.1.1"
+          test "$(node -p "require('./package.json').version")" = "0.2.0"
           mkdir -p "$RUNNER_TEMP/distribution" "$RUNNER_TEMP/unpacked"
           npm pack --pack-destination "$RUNNER_TEMP/distribution"
           tar -xzf "$RUNNER_TEMP"/distribution/*.tgz -C "$RUNNER_TEMP/unpacked"
-          node "$RUNNER_TEMP/unpacked/package/bin/maintainer-toolkit.mjs" --version | grep -Fx '0.1.1'
+          node "$RUNNER_TEMP/unpacked/package/bin/maintainer-toolkit.mjs" --version | grep -Fx '0.2.0'
           node "$RUNNER_TEMP/unpacked/package/bin/maintainer-toolkit.mjs" triage --snapshot examples/snapshot.json --format json
-          cp docs/release-v0.1.1.md "$RUNNER_TEMP/distribution/RELEASE-NOTES.md"
+          cp docs/release-v0.2.0.md "$RUNNER_TEMP/distribution/RELEASE-NOTES.md"
           cd "$RUNNER_TEMP/distribution"
           sha256sum *.tgz > SHA256SUMS.txt
           sha256sum -c SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         if: matrix.node == 22
         with:
-          name: verified-release-v0.1.1
+          name: verified-release-v0.2.0
           path: ${{ runner.temp }}/distribution/*
           if-no-files-found: error
   publish:
@@ -56,7 +60,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: verified-release-v0.1.1
+          name: verified-release-v0.2.0
           path: distribution
       - name: Verify checksum and publish once
         env:
@@ -64,8 +68,8 @@ jobs:
         run: |
           cd distribution
           sha256sum -c SHA256SUMS.txt
-          if gh release view v0.1.1 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+          if gh release view v0.2.0 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo "Release already exists; refusing to overwrite."
             exit 1
           fi
-          gh release create v0.1.1 *.tgz SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Maintainer Toolkit v0.1.1" --notes-file RELEASE-NOTES.md
+          gh release create v0.2.0 *.tgz SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Maintainer Toolkit v0.2.0" --notes-file RELEASE-NOTES.md
