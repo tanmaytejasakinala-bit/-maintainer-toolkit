@@ -26,6 +26,8 @@ export function auditPaths(paths, metadata={}) {
   const entries=[...map.entries()].sort(([a],[b])=>a.localeCompare(b));
   const checks=CHECKS.map(check=>{
     const evidence=entries.filter(([key])=>{
+      // GitHub reserves this filename for issue chooser settings, not a template.
+      if(check.id==="issue-template"&&key===".github/issue_template/config.yml")return false;
       if(check.names?.includes(key)) return true;
       if(check.prefix&&key.startsWith(check.prefix)&&check.extensions?.some(ext=>key.endsWith(ext))) return true;
       if(check.testPath){
