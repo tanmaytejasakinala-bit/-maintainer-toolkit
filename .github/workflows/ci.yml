@@ -31,3 +31,36 @@ jobs:
           name: maintainer-toolkit-node-${{ matrix.node }}
           path: ${{ runner.temp }}/release-candidate/*.tgz
           retention-days: 14
+      - name: Verify composite audit on the checked-out repository
+        uses: ./
+        with:
+          required-checks: readme,license,tests
+      - name: Create minimal fixture without a license
+        run: |
+          mkdir -p .action-test-fixture
+          printf '# Synthetic fixture\n' > .action-test-fixture/README.md
+      - name: Verify advisory mode does not fail for missing files
+        uses: ./
+        with:
+          directory: .action-test-fixture
+      - name: Verify missing required checks fail the action
+        id: required_failure
+        continue-on-error: true
+        uses: ./
+        with:
+          directory: .action-test-fixture
+          required-checks: license
+      - name: Verify workspace traversal is rejected
+        id: traversal_failure
+        continue-on-error: true
+        uses: ./
+        with:
+          directory: ..
+      - name: Check expected action outcomes
+        if: always()
+        env:
+          REQUIRED_OUTCOME: ${{ steps.required_failure.outcome }}
+          TRAVERSAL_OUTCOME: ${{ steps.traversal_failure.outcome }}
+        run: |
+          test "$REQUIRED_OUTCOME" = failure
+          test "$TRAVERSAL_OUTCOME" = failure

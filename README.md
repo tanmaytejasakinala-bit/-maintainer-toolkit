@@ -15,6 +15,10 @@ node bin/maintainer-toolkit.mjs triage --repo owner/name --pages 2 --stale-days 
 
 The supplied snapshot is fictional. The local audit and snapshot triage work offline. Live triage makes bounded GET requests to GitHub's REST API only. No issues, PRs, or files are modified. For public repositories, no token is necessary; an optional GITHUB_TOKEN environment variable can increase rate limits or authorize access. Prefer a least-privilege read-only token and never place it in commands or commit it.
 
+## GitHub Actions integration
+
+Run the audit automatically on your own repository using the [composite action setup guide](docs/github-action.md). Advisory mode is the default; select required checks explicitly. The integration does not request a token or modify your files.
+
 ## Commands
 
 - **audit**: detects conventional maintenance files, CI workflows and test paths. Presence is not proof that documentation is good, tests pass, or a license is legally appropriate. A truncated scan cannot reliably report missing paths. The issue-template check excludes GitHub's chooser-only `.github/ISSUE_TEMPLATE/config.yml` from template evidence.
