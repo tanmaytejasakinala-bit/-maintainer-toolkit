@@ -192,3 +192,16 @@ test("triage translates observed signals into deterministic human-review steps",
   assert.ok(renderReport(r,"markdown").includes("Next: "));
   assert.deepEqual(JSON.parse(renderReport(r,"json")).items[0].nextSteps,r.items[0].nextSteps);
 });
+
+
+test("issue chooser configuration alone is not issue-template evidence",()=>{
+  const config=".github/ISSUE_TEMPLATE/config.yml";
+  const only=auditCheck(auditPaths([config]),"issue-template");
+  assert.equal(only.status,"missing");
+  assert.deepEqual(only.evidence,[]);
+  assert.equal(auditCheck(auditPaths([config],{truncated:true}),"issue-template").status,"not-observed");
+  const mixed=auditCheck(auditPaths([config,".github/ISSUE_TEMPLATE/bug.yml"]),"issue-template");
+  assert.equal(mixed.status,"present");
+  assert.deepEqual(mixed.evidence,[".github/ISSUE_TEMPLATE/bug.yml"]);
+  assert.equal(auditCheck(auditPaths([".GITHUB\\ISSUE_TEMPLATE\\CONFIG.YML"]),"issue-template").status,"missing");
+});

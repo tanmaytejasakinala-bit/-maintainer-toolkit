@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Exclude GitHub issue chooser configuration from issue-template audit evidence (external AI-assisted static feedback in issue #2; tracked as #6).
+
 ## 0.1.1
 
 - Avoid false unlabelled/unassigned signals when snapshot metadata is malformed or incomplete.

@@ -17,7 +17,7 @@ The supplied snapshot is fictional. The local audit and snapshot triage work off
 
 ## Commands
 
-- **audit**: detects conventional maintenance files, CI workflows and test paths. Presence is not proof that documentation is good, tests pass, or a license is legally appropriate. A truncated scan cannot reliably report missing paths.
+- **audit**: detects conventional maintenance files, CI workflows and test paths. Presence is not proof that documentation is good, tests pass, or a license is legally appropriate. A truncated scan cannot reliably report missing paths. The issue-template check excludes GitHub's chooser-only `.github/ISSUE_TEMPLATE/config.yml` from template evidence.
 - **triage**: lists observations such as missing issue labels, unassigned issues, inactivity and draft/non-draft PRs. Each observed signal includes a concrete suggested human-review step in text, Markdown and JSON (`nextSteps`). It does not decide that stale issues should be closed or that a PR is ready to merge.
 - **--format**: text (default), markdown or JSON.
 - **--require**: comma-separated audit check IDs (use --help or JSON output to inspect available checks). Exit 1 if any required check is not present. Invalid usage, inaccessible data or request failure exits 2. Otherwise exits 0.
