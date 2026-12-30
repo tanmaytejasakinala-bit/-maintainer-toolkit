@@ -2,7 +2,7 @@
 
 The composite action runs the same zero-dependency local audit in a checked-out repository. It does not need a token, change files in the repository, or make GitHub API requests. It writes Markdown to the job log and, if available, the job summary.
 
-Use an Ubuntu runner with Node.js 22 or newer. The following workflow is an evaluation example. Before production use, replace `@main` with a reviewed full commit SHA containing the action, or an appropriate version tag.
+Use an Ubuntu runner with Node.js 22 or newer. The following workflow uses the v0.2.0 version tag. For stronger supply-chain pinning in production, use the reviewed full commit SHA that the release tag identifies.
 
 ```yaml
 name: Maintenance audit
@@ -19,7 +19,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - uses: tanmaytejasakinala-bit/-maintainer-toolkit@main
+      - uses: tanmaytejasakinala-bit/-maintainer-toolkit@v0.2.0
         with:
           required-checks: readme,license,tests
 ```
