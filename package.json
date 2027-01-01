@@ -1,14 +1,16 @@
 {
   "name": "@tanmaytejasakinala-bit/maintainer-toolkit",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "private": true,
   "type": "module",
-  "description": "Read-only repository health, issue/PR triage and dependency inventory CLI",
+  "description": "Read-only repository audits, issue/PR triage, npm inventories and offline multi-repository dashboards",
   "bin": {
     "maintainer-toolkit": "./bin/maintainer-toolkit.mjs"
   },
   "scripts": {
-    "test": "node --test tests/*.test.mjs"
+    "test": "node --test tests/*.test.mjs",
+    "smoke:install": "node scripts/install-smoke.mjs",
+    "build:demo": "node scripts/build-demo.mjs"
   },
   "engines": {
     "node": ">=22"
@@ -24,5 +26,22 @@
     "docs",
     "CONTRIBUTING.md",
     "SECURITY.md"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tanmaytejasakinala-bit/-maintainer-toolkit.git"
+  },
+  "homepage": "https://github.com/tanmaytejasakinala-bit/-maintainer-toolkit#readme",
+  "bugs": {
+    "url": "https://github.com/tanmaytejasakinala-bit/-maintainer-toolkit/issues"
+  },
+  "keywords": [
+    "github-actions",
+    "repository-audit",
+    "maintenance",
+    "open-source",
+    "cli",
+    "dependency-inventory",
+    "issue-triage"
   ]
 }

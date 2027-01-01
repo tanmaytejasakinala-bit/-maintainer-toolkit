@@ -2,8 +2,24 @@
 
 A zero-dependency Node.js command-line tool for maintainers who need a quick, read-only picture of repository hygiene and the issue/PR queue. It produces actionable observations, not an artificial popularity or quality score.
 
+[![Toolkit CI](https://github.com/tanmaytejasakinala-bit/-maintainer-toolkit/actions/workflows/ci.yml/badge.svg)](https://github.com/tanmaytejasakinala-bit/-maintainer-toolkit/actions/workflows/ci.yml) · [Latest release](https://github.com/tanmaytejasakinala-bit/-maintainer-toolkit/releases/latest) · [MIT license](LICENSE)
+
 ## Quick start
-Requires Node.js 22 or newer. From the project directory:
+
+**Try without installing:** download the [interactive Audit Playground](https://github.com/tanmaytejasakinala-bit/-maintainer-toolkit/releases/download/v0.4.1/MAINTAINER-TOOLKIT-PLAYGROUND.html), open it locally in your browser, and toggle fictional maintenance files. The same audit engine runs locally with no uploads or analytics. For a complete multi-repository example, download the [generated dashboard](https://github.com/tanmaytejasakinala-bit/-maintainer-toolkit/releases/download/v0.4.1/MAINTENANCE-DASHBOARD-DEMO.html).
+
+**Install from GitHub Releases** (Node.js 22 or newer; no npm registry account or API key required):
+
+```sh
+npm install --global --ignore-scripts https://github.com/tanmaytejasakinala-bit/-maintainer-toolkit/releases/download/v0.4.1/tanmaytejasakinala-bit-maintainer-toolkit-0.4.1.tgz
+maintainer-toolkit --version
+maintainer-toolkit audit .
+maintainer-toolkit report . --format markdown
+```
+
+Prefer to inspect the package first? Download the tarball and SHA256SUMS.txt from the [release](https://github.com/tanmaytejasakinala-bit/-maintainer-toolkit/releases/tag/v0.4.1), compare the checksum, then install the local file. See the [installation guide](docs/install.md) for Windows/Linux commands, removal, and troubleshooting.
+
+**Use from source checkout:**
 
 ```sh
 npm test
@@ -41,9 +57,9 @@ Provide a JSON object with repository, asOf (ISO date/time), issues and pullRequ
 
 ## Observed maintainer use
 
-See the [AdaptEd case study](docs/adapted-case-study.md) for a real maintainer-side triage example and documented action. This is not independent adoption.
+See the [AdaptEd case study](docs/adapted-case-study.md) for a real maintainer-side triage example and documented action. The account's [weekly portfolio maintenance dashboard](https://github.com/tanmaytejasakinala-bit/tanmaytejasakinala-bit/actions/workflows/portfolio-maintenance.yml) also uses the toolkit on four public repositories. Both are same-owner workflows, not proof of independent adoption.
 
 ## Development and feedback
-See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md), and the [maintenance guide](docs/maintenance.md). The package is not published to npm. Verified distributions, when available, are attached to the repository's [GitHub Releases](https://github.com/tanmaytejasakinala-bit/-maintainer-toolkit/releases). The project remains pre-1.0; command behavior and report schema may evolve. Feedback from actual maintainers is welcome, especially false positives and workflow gaps.
+See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md), and the [maintenance guide](docs/maintenance.md). The package is not published to npm. The source package is intentionally marked private to prevent accidental registry publishing; npm can install the verified GitHub release tarball directly. Verified distributions, when available, are attached to the repository's [GitHub Releases](https://github.com/tanmaytejasakinala-bit/-maintainer-toolkit/releases). The project remains pre-1.0; command behavior and report schema may evolve. Feedback from actual maintainers is welcome, especially false positives and workflow gaps.
 
 Licensed under MIT.

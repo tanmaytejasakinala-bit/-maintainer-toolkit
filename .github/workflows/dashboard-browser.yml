@@ -28,6 +28,14 @@ jobs:
           DASHBOARD_HTML: ${{ runner.temp }}/maintenance-dashboard-demo.html
           DASHBOARD_SCREENSHOTS: ${{ runner.temp }}/dashboard-screenshots
         run: node scripts/dashboard-browser-smoke.mjs
+      - name: Build standalone audit playground
+        run: node scripts/build-demo.mjs "$RUNNER_TEMP/dashboard-screenshots/playground.html"
+      - name: Verify playground interactions and offline layout
+        env:
+          PLAYWRIGHT_TOOL_DIR: ${{ runner.temp }}/dashboard-browser-tools
+          PLAYGROUND_HTML: ${{ runner.temp }}/dashboard-screenshots/playground.html
+          DASHBOARD_SCREENSHOTS: ${{ runner.temp }}/dashboard-screenshots
+        run: node scripts/playground-browser-smoke.mjs
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
