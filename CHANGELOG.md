@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.1
+
+- Add an isolated npm package installation smoke test on Ubuntu and Windows; exercise the installed command shim and real CLI reports.
+- Add release-tarball installation and checksum instructions, package discovery metadata, and action branding and Marketplace readiness guidance.
+- Add a self-contained interactive browser audit playground built from the same audit engine. Verify fictional file toggles, unknown evidence, reset, responsive layout and offline behavior in Chromium.
+- Add a manual GitHub Pages deployment workflow for the public fictional playground. No registry publishing or Marketplace listing is implied.
+
 ## 0.4.0
 
 - Add an offline multi-repository dashboard with self-contained responsive HTML, JSON and Markdown exports from local checkouts or existing maintenance reports.

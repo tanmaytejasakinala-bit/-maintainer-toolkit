@@ -1,15 +1,15 @@
-name: Publish verified v0.4.0
+name: Publish verified v0.4.1
 on:
   push:
     branches: [main]
     paths:
       - ".github/workflows/release.yml"
-      - "docs/release-v0.4.0.md"
+      - "docs/release-v0.4.1.md"
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: release-v0.4.0
+  group: release-v0.4.1
   cancel-in-progress: false
 jobs:
   verify:
@@ -43,39 +43,43 @@ jobs:
       - name: Build and verify versioned distribution
         if: matrix.node == 22
         run: |
-          test "$(node -p "require('./package.json').version")" = "0.4.0"
+          test "$(node -p "require('./package.json').version")" = "0.4.1"
           mkdir -p "$RUNNER_TEMP/distribution" "$RUNNER_TEMP/unpacked"
           npm pack --pack-destination "$RUNNER_TEMP/distribution"
           tar -xzf "$RUNNER_TEMP"/distribution/*.tgz -C "$RUNNER_TEMP/unpacked"
-          node "$RUNNER_TEMP/unpacked/package/bin/maintainer-toolkit.mjs" --version | grep -Fx '0.4.0'
+          node "$RUNNER_TEMP/unpacked/package/bin/maintainer-toolkit.mjs" --version | grep -Fx '0.4.1'
           node "$RUNNER_TEMP/unpacked/package/bin/maintainer-toolkit.mjs" triage --snapshot examples/snapshot.json --format json
           node "$RUNNER_TEMP/unpacked/package/bin/maintainer-toolkit.mjs" dependencies "$RUNNER_TEMP/unpacked/package/examples/npm-project" --format json
           node "$RUNNER_TEMP/unpacked/package/bin/maintainer-toolkit.mjs" report "$RUNNER_TEMP/unpacked/package/examples/npm-project" --format json
           node "$RUNNER_TEMP/unpacked/package/bin/maintainer-toolkit.mjs" report "$RUNNER_TEMP/unpacked/package/examples/npm-project" --snapshot examples/snapshot.json --format json > "$RUNNER_TEMP/synthetic-dashboard-report.json"
           node "$RUNNER_TEMP/unpacked/package/bin/maintainer-toolkit.mjs" dashboard . --report "$RUNNER_TEMP/synthetic-dashboard-report.json" > "$RUNNER_TEMP/distribution/MAINTENANCE-DASHBOARD-DEMO.html"
-          cp docs/release-v0.4.0.md "$RUNNER_TEMP/distribution/RELEASE-NOTES.md"
+          node scripts/build-demo.mjs "$RUNNER_TEMP/distribution/MAINTAINER-TOOLKIT-PLAYGROUND.html"
+          cp docs/release-v0.4.1.md "$RUNNER_TEMP/distribution/RELEASE-NOTES.md"
           cd "$RUNNER_TEMP/distribution"
-          sha256sum *.tgz MAINTENANCE-DASHBOARD-DEMO.html > SHA256SUMS.txt
+          sha256sum *.tgz MAINTENANCE-DASHBOARD-DEMO.html MAINTAINER-TOOLKIT-PLAYGROUND.html > SHA256SUMS.txt
           sha256sum -c SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         if: matrix.node == 22
         with:
-          name: verified-release-v0.4.0
+          name: verified-release-v0.4.1
           path: ${{ runner.temp }}/distribution/*
           if-no-files-found: error
   dashboard-browser:
     if: github.repository_id == '1516008132' && github.ref == 'refs/heads/main'
     uses: ./.github/workflows/dashboard-browser.yml
+  install-smoke:
+    if: github.repository_id == '1516008132' && github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/install-smoke.yml
   publish:
     if: github.repository_id == '1516008132' && github.ref == 'refs/heads/main'
-    needs: [verify, dashboard-browser]
+    needs: [verify, dashboard-browser, install-smoke]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: verified-release-v0.4.0
+          name: verified-release-v0.4.1
           path: distribution
       - name: Verify checksum and publish once
         env:
@@ -83,8 +87,8 @@ jobs:
         run: |
           cd distribution
           sha256sum -c SHA256SUMS.txt
-          if gh release view v0.4.0 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+          if gh release view v0.4.1 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo "Release already exists; refusing to overwrite."
             exit 1
           fi
-          gh release create v0.4.0 *.tgz MAINTENANCE-DASHBOARD-DEMO.html SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Maintainer Toolkit v0.4.0" --notes-file RELEASE-NOTES.md
+          gh release create v0.4.1 *.tgz MAINTENANCE-DASHBOARD-DEMO.html MAINTAINER-TOOLKIT-PLAYGROUND.html SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Maintainer Toolkit v0.4.1" --notes-file RELEASE-NOTES.md

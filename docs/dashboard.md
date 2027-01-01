@@ -24,6 +24,8 @@ Mixed local checkouts and imported reports are supported. The imported report fi
 
 Use up to 20 checkout paths or report files in a single command. Use --max-entries to adjust the per-checkout file scan limit. Use --format json for machine-readable output or --format markdown for a job summary. The default html format is responsive, self-contained, and contains no scripts or outbound resource requests. The HTML evidence bars summarize observed check status counts, not project quality.
 
-The [v0.4.0 release](https://github.com/tanmaytejasakinala-bit/-maintainer-toolkit/releases/tag/v0.4.0) and CI workflow include a downloadable demo using the toolkit checkout and the explicitly fictional npm/snapshot fixture. This demonstrates functionality, not user adoption. The dashboard does not authenticate remote repositories, manage issues, perform security assessments or track users.
+The [latest release](https://github.com/tanmaytejasakinala-bit/-maintainer-toolkit/releases/latest) and CI workflow include a downloadable demo using the toolkit checkout and the explicitly fictional npm/snapshot fixture. This demonstrates functionality, not user adoption. The dashboard does not authenticate remote repositories, manage issues, perform security assessments or track users.
 
 CI also runs an isolated Chromium smoke test at 1440px and 390px, checking that the wide matrix scrolls inside its container rather than overflowing the page, repository rows/cards render, and the HTML makes no outbound requests. Screenshots are archived with the CI run. Other browsers and assistive technologies are not independently tested.
+
+The [interactive playground](playground.md) demonstrates the actual audit engine on fictional file selections without installing the CLI. It is separate from the static multirepository dashboard.

@@ -95,3 +95,5 @@ jobs:
           test "$REPORT_ENFORCEMENT_OUTCOME" = failure
   dashboard-browser:
     uses: ./.github/workflows/dashboard-browser.yml
+  install-smoke:
+    uses: ./.github/workflows/install-smoke.yml

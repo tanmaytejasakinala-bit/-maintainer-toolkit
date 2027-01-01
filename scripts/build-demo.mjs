@@ -1,0 +1,15 @@
+import {readFileSync,writeFileSync,mkdirSync} from "node:fs";
+import {resolve,dirname} from "node:path";
+import {fileURLToPath} from "node:url";
+import {createHash} from "node:crypto";
+const root=dirname(dirname(fileURLToPath(import.meta.url)));
+const read=name=>readFileSync(resolve(root,name),"utf8").replace(/\r\n/g,"\n");
+const template=read("demo/template.html");
+const core=read("src/core.mjs").replace(/^export /gm,"");
+const script=core+"\n"+read("demo/playground.js");
+if(/<\/script/i.test(script)||/\r/.test(script))throw Error("Unsafe inline script boundary; ensure LF files.");
+const hash=createHash("sha256").update(script,"utf8").digest("base64");
+const version=JSON.parse(read("package.json")).version;
+if(!/^\d+\.\d+\.\d+$/.test(version))throw Error("Expected a stable version.");
+const html=template.replace(/__VERSION__/g,version).replace("__SCRIPT_HASH__",()=>hash).replace("__SCRIPT__",()=>script);
+const dest=resolve(process.argv[2]||"dist/demo/index.html");mkdirSync(dirname(dest),{recursive:true});writeFileSync(dest,html,"utf8");console.log("Built self-contained demo: "+dest);

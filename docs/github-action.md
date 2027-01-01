@@ -2,7 +2,7 @@
 
 The composite action runs the same zero-dependency local audit in a checked-out repository. It does not need a token, change files in the repository, or make GitHub API requests. It writes Markdown to the job log and, if available, the job summary.
 
-Use an Ubuntu runner with Node.js 22 or newer. The following workflow uses the v0.3.0 version tag. For stronger supply-chain pinning in production, use the reviewed full commit SHA that the release tag identifies.
+Use an Ubuntu runner with Node.js 22 or newer. The following workflow uses the v0.4.1 version tag. For stronger supply-chain pinning in production, use the reviewed full commit SHA that the release tag identifies.
 
 ```yaml
 name: Maintenance audit
@@ -16,10 +16,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - uses: tanmaytejasakinala-bit/-maintainer-toolkit@v0.3.0
+      - uses: tanmaytejasakinala-bit/-maintainer-toolkit@v0.4.1
         with:
           required-checks: readme,license,tests
 ```
@@ -39,4 +41,4 @@ If the action saves time or produces misleading results, please report a concret
 
 ## Scheduled advisory report
 
-The new report mode can generate a weekly job summary with no write permissions or registry requests. Use v0.3.0 or a reviewed commit from that release; older v0.2.0 only supports audit mode. For a public repository, a workflow can explicitly opt into a weekly UTC cron schedule and pass mode: report. The toolkit itself includes a [weekly report workflow](../.github/workflows/weekly-maintenance.yml) as a copyable example, with contents: read permissions and no automated issue comments. Do not include required-checks with report mode. See [dependency reports](dependency-report.md) for scope and limitations.
+The new report mode can generate a weekly job summary with no write permissions or registry requests. Use v0.4.1 or a reviewed commit from that release; report mode was introduced in v0.3.0. For a public repository, a workflow can explicitly opt into a weekly UTC cron schedule and pass mode: report. The toolkit itself includes a [weekly report workflow](../.github/workflows/weekly-maintenance.yml) as a copyable example, with contents: read permissions and no automated issue comments. Do not include required-checks with report mode. See [dependency reports](dependency-report.md) for scope and limitations.

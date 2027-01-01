@@ -1,5 +1,8 @@
-name: Maintainer Toolkit audit
-description: Read-only repository maintenance-file audit with optional required checks
+name: Maintainer Toolkit by Tanmay Teja
+description: Read-only maintenance audits and npm inventory reports for GitHub repositories
+branding:
+  icon: clipboard
+  color: blue
 inputs:
   mode:
     description: audit (optional enforcement) or report (offline combined advisory report)
