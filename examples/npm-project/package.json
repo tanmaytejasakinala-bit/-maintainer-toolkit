@@ -1,0 +1,11 @@
+{
+  "name": "synthetic-maintenance-example",
+  "version": "1.0.0",
+  "private": true,
+  "dependencies": {
+    "sample-package": "^1.2.0"
+  },
+  "devDependencies": {
+    "sample-dev-tool": "^2.0.0"
+  }
+}

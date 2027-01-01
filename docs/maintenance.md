@@ -12,3 +12,7 @@
 - Verify an observed defect with a minimal reproduction, open a focused issue, and link the fixing PR. A maintainer-reported bug is not an independent report.
 - For each external review or usage report, record the source issue/PR and tool version; use public or consented evidence only. Do not infer adoption from a download or a self-test.
 - Check the actual discussion before changing state. Keep volunteer feedback issues open until feedback arrives; do not invent responses or close them merely to demonstrate activity.
+
+## Weekly reporting
+
+Review the scheduled read-only report's job summary once per week. If an observation is reproducible and useful, record an actual issue or improvement; otherwise do not create activity solely to fill a calendar. Use the optional dependency inventory for npm projects, and only opt into external registry checks when all queried names are public. Record external usage only if a real maintainer reports it or there is a verifiable public integration.

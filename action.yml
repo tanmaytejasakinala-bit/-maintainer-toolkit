@@ -1,6 +1,10 @@
 name: Maintainer Toolkit audit
 description: Read-only repository maintenance-file audit with optional required checks
 inputs:
+  mode:
+    description: audit (optional enforcement) or report (offline combined advisory report)
+    default: audit
+    required: false
   directory:
     description: Relative path inside the checked-out GitHub workspace
     default: "."
@@ -20,6 +24,7 @@ runs:
       shell: bash
       env:
         TOOLKIT_ACTION_PATH: ${{ github.action_path }}
+        AUDIT_MODE: ${{ inputs.mode }}
         AUDIT_DIRECTORY: ${{ inputs.directory }}
         AUDIT_REQUIRED_CHECKS: ${{ inputs.required-checks }}
         AUDIT_MAX_ENTRIES: ${{ inputs.max-entries }}

@@ -19,6 +19,10 @@ The supplied snapshot is fictional. The local audit and snapshot triage work off
 
 Run the audit automatically on your own repository using the [composite action setup guide](docs/github-action.md). Advisory mode is the default; select required checks explicitly. The integration does not request a token or modify your files.
 
+## Dependencies and maintenance reports
+
+Use the [dependency and maintenance report guide](docs/dependency-report.md) to inventory direct npm dependencies, distinguish lockfile evidence from unknown metadata, optionally compare public npm latest versions, and combine repository audit, dependency and offline issue/PR outputs. No package installation or vulnerability assessment is performed.
+
 ## Commands
 
 - **audit**: detects conventional maintenance files, CI workflows and test paths. Presence is not proof that documentation is good, tests pass, or a license is legally appropriate. A truncated scan cannot reliably report missing paths. The issue-template check excludes GitHub's chooser-only `.github/ISSUE_TEMPLATE/config.yml` from template evidence.

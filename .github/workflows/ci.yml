@@ -18,6 +18,8 @@ jobs:
       - run: npm test
       - run: node bin/maintainer-toolkit.mjs audit . --require readme,license,contributing,security,ci,tests --format json
       - run: node bin/maintainer-toolkit.mjs triage --snapshot examples/snapshot.json --format markdown
+      - run: node bin/maintainer-toolkit.mjs dependencies examples/npm-project --format json
+      - run: node bin/maintainer-toolkit.mjs report . --snapshot examples/snapshot.json --format markdown
       - name: Verify distribution
         run: |
           mkdir -p "$RUNNER_TEMP/release-candidate"
@@ -26,6 +28,7 @@ jobs:
           mkdir "$RUNNER_TEMP/unpacked"
           tar -xzf "$RUNNER_TEMP"/release-candidate/*.tgz -C "$RUNNER_TEMP/unpacked"
           node "$RUNNER_TEMP/unpacked/package/bin/maintainer-toolkit.mjs" --help
+          node "$RUNNER_TEMP/unpacked/package/bin/maintainer-toolkit.mjs" dependencies "$RUNNER_TEMP/unpacked/package/examples/npm-project" --format json
       - uses: actions/upload-artifact@v4
         with:
           name: maintainer-toolkit-node-${{ matrix.node }}
@@ -35,6 +38,11 @@ jobs:
         uses: ./
         with:
           required-checks: readme,license,tests
+      - name: Verify composite combined report on synthetic npm fixture
+        uses: ./
+        with:
+          directory: examples/npm-project
+          mode: report
       - name: Create minimal fixture without a license
         run: |
           mkdir -p .action-test-fixture
@@ -56,11 +64,20 @@ jobs:
         uses: ./
         with:
           directory: ..
+      - name: Verify report mode rejects enforcement options
+        id: report_enforcement_failure
+        continue-on-error: true
+        uses: ./
+        with:
+          mode: report
+          required-checks: readme
       - name: Check expected action outcomes
         if: always()
         env:
           REQUIRED_OUTCOME: ${{ steps.required_failure.outcome }}
           TRAVERSAL_OUTCOME: ${{ steps.traversal_failure.outcome }}
+          REPORT_ENFORCEMENT_OUTCOME: ${{ steps.report_enforcement_failure.outcome }}
         run: |
           test "$REQUIRED_OUTCOME" = failure
           test "$TRAVERSAL_OUTCOME" = failure
+          test "$REPORT_ENFORCEMENT_OUTCOME" = failure

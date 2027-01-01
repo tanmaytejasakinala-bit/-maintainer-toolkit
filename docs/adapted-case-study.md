@@ -16,3 +16,7 @@ node bin/maintainer-toolkit.mjs triage --repo tanmaytejasakinala-bit/adapted-ai-
 ```
 
 Output may differ as maintainers act. Use findings as prompts for human judgment. Do not equate a clean checklist or unassigned issue count with project adoption or quality.
+
+## Dependency inventory on 2027-01-01
+
+The new inventory processed AdaptEd's actual public package.json and package-lock.json (manifest blob `9a5e5a14ede2a453f3e94a665374cf2a5dcbdbac`, lock blob `307abe58034dc8e80425780c6b29fd71955fd1ef`). The lockfile format was supported and all three direct declarations had matching root lock evidence: next 16.5.3, react 19.3.1, react-dom 19.3.1. These are locked versions, not observed installed versions. The npm registry was not queried, so update status and vulnerabilities remain unknown. This was maintainer-side validation using real public repository data, not an independent user report.
