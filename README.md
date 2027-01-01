@@ -23,6 +23,10 @@ Run the audit automatically on your own repository using the [composite action s
 
 Use the [dependency and maintenance report guide](docs/dependency-report.md) to inventory direct npm dependencies, distinguish lockfile evidence from unknown metadata, optionally compare public npm latest versions, and combine repository audit, dependency and offline issue/PR outputs. No package installation or vulnerability assessment is performed.
 
+## Multi-repository dashboard
+
+Compare multiple local checkouts or previously generated maintenance reports in a single offline HTML dashboard. See the [dashboard guide](docs/dashboard.md) for usage, privacy and evidence limitations.
+
 ## Commands
 
 - **audit**: detects conventional maintenance files, CI workflows and test paths. Presence is not proof that documentation is good, tests pass, or a license is legally appropriate. A truncated scan cannot reliably report missing paths. The issue-template check excludes GitHub's chooser-only `.github/ISSUE_TEMPLATE/config.yml` from template evidence.
