@@ -1,9 +1,9 @@
 {
   "name": "@tanmaytejasakinala-bit/maintainer-toolkit",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
-  "description": "Read-only repository health and issue/PR triage CLI",
+  "description": "Read-only repository health, issue/PR triage and dependency inventory CLI",
   "bin": {
     "maintainer-toolkit": "./bin/maintainer-toolkit.mjs"
   },

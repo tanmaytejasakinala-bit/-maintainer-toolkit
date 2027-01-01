@@ -19,10 +19,15 @@ audit_dir="$(node --input-type=module -e '
     process.exitCode=2;
   }
 ')"
-args=(audit --format markdown --max-entries "$AUDIT_MAX_ENTRIES")
-if [[ -n "$AUDIT_REQUIRED_CHECKS" ]]; then
-  args+=(--require "$AUDIT_REQUIRED_CHECKS")
-fi
+case "${AUDIT_MODE:-audit}" in
+  audit) args=(audit --format markdown --max-entries "$AUDIT_MAX_ENTRIES")
+         if [[ -n "$AUDIT_REQUIRED_CHECKS" ]]; then args+=(--require "$AUDIT_REQUIRED_CHECKS"); fi ;;
+  report) if [[ -n "$AUDIT_REQUIRED_CHECKS" ]]; then
+            echo "Maintainer Toolkit: required-checks is only supported in audit mode" >&2; exit 2
+          fi
+          args=(report --format markdown --max-entries "$AUDIT_MAX_ENTRIES") ;;
+  *) echo "Maintainer Toolkit: mode must be audit or report" >&2; exit 2 ;;
+esac
 args+=(-- "$audit_dir")
 # Preserve the underlying CLI exit status, even if writing a job summary.
 if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
