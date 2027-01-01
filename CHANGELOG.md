@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.0
+
+- Add an offline multi-repository dashboard with self-contained responsive HTML, JSON and Markdown exports from local checkouts or existing maintenance reports.
+- Validate imported report sections and preserve missing versus unknown evidence. Add regression, package and isolated desktop/mobile Chromium smoke coverage.
+
 ## 0.3.0
 
 - Add offline direct npm dependency inventory and optional bounded public registry latest-version comparison.

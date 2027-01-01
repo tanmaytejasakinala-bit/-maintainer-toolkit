@@ -4,6 +4,8 @@ import { auditPaths, CHECK_IDS, cleanText, renderReport, triageSnapshot } from "
 import { scanLocal, readSnapshot } from "../src/files.mjs";
 import { fetchGitHubSnapshot } from "../src/github.mjs";
 import { readDependencyFiles, dependencyInventory, enrichRegistry, renderDependencyReport } from "../src/dependencies.mjs";
+import { buildMaintenanceReport, renderMaintenanceReport } from "../src/report.mjs";
+import { createDashboard, renderDashboard, MAX_DASHBOARD_REPOSITORIES } from "../src/dashboard.mjs";
 
 const HELP=[
   "Maintainer Toolkit — read-only repository checks and triage",
@@ -14,12 +16,14 @@ const HELP=[
   "  maintainer-toolkit dependencies [directory] [--format text|markdown|json]",
   "                          [--registry --max-lookups 10]",
   "  maintainer-toolkit report [directory] [--snapshot snapshot.json] [--format markdown]",
+  "  maintainer-toolkit dashboard [directory ...] [--report report.json ...]",
+  "                          [--format html|json|markdown] [--max-entries 20000]",
   "  maintainer-toolkit triage --snapshot snapshot.json [--as-of 2026-12-29]",
   "  maintainer-toolkit triage --repo owner/name [--pages 2]",
   "                          [--stale-days 30] [--format text|markdown|json]",
   "",
   "Audit check IDs: "+CHECK_IDS.join(", "),
-  "Local audit, dependency inventory and combined report modes are offline by default.",
+  "Local audit, dependency inventory, combined report and dashboard modes are offline by default.",
   "Dependency --registry sends public dependency names to the npm registry; do not use on private/internal names.",
   "Live triage uses bounded GitHub API GET requests; GITHUB_TOKEN is optional.",
   "Exit status: 0 report generated; 1 required audit check missing; 2 invalid input or request failure.",
@@ -34,15 +38,27 @@ function int(value,name,min,max){
 async function main(argv){
   const [command,...args]=argv;
   if(!command||command==="--help"||command==="-h"){console.log(HELP);return;}
-  if(command==="--version"){console.log("0.3.0");return;}
-  if(!["audit","triage","dependencies","report"].includes(command))throw new TypeError("Unknown command. See --help.");
-  const general={format:{type:"string",default:"text"},help:{type:"boolean",short:"h"}};
+  if(command==="--version"){console.log("0.4.0");return;}
+  if(!["audit","triage","dependencies","report","dashboard"].includes(command))throw new TypeError("Unknown command. See --help.");
+  const general={format:{type:"string",default:command==="dashboard"?"html":"text"},help:{type:"boolean",short:"h"}};
   const options=command==="audit"?{...general,require:{type:"string"},"max-entries":{type:"string",default:"20000"}}:
     command==="dependencies"?{...general,registry:{type:"boolean"},"max-lookups":{type:"string"}}:
+    command==="dashboard"?{...general,report:{type:"string",multiple:true},"max-entries":{type:"string"}}:
     command==="report"?{...general,snapshot:{type:"string"},"max-entries":{type:"string",default:"20000"},"stale-days":{type:"string"},"as-of":{type:"string"}}:
     {...general,repo:{type:"string"},snapshot:{type:"string"},pages:{type:"string"},"stale-days":{type:"string",default:"30"},"as-of":{type:"string"}};
   const {values,positionals}=parseArgs({args,options,strict:true,allowPositionals:command!=="triage"});
   if(values.help){console.log(HELP);return;}
+  if(command==="dashboard"){
+    if(!["html","markdown","json"].includes(values.format))throw new TypeError("Invalid dashboard --format. Use html, markdown, or json.");
+    const imports=values.report??[];
+    if(positionals.length+imports.length<1||positionals.length+imports.length>MAX_DASHBOARD_REPOSITORIES)throw new RangeError("Dashboard requires 1 to "+MAX_DASHBOARD_REPOSITORIES+" repository directories or --report files.");
+    if(!positionals.length&&values["max-entries"]!==undefined)throw new TypeError("--max-entries requires a local directory.");
+    const maxEntries=int(values["max-entries"]??"20000","--max-entries",1,100000),entries=[];
+    for(const directory of positionals)entries.push({source:"local-checkout",report:await buildMaintenanceReport(directory,{maxEntries})});
+    for(const path of imports)entries.push({source:"imported-report",report:await readSnapshot(path)});
+    console.log(renderDashboard(createDashboard(entries),values.format).trimEnd());
+    return;
+  }
   if(!["text","markdown","json"].includes(values.format))throw new TypeError("Invalid --format. Use text, markdown, or json.");
   let report;
   if(command==="audit"){
@@ -68,19 +84,8 @@ async function main(argv){
       return;
     }
     if(!values.snapshot&&(values["as-of"]!==undefined||values["stale-days"]!==undefined))throw new TypeError("--as-of and --stale-days require --snapshot.");
-    const scan=await scanLocal(directory,{maxEntries:int(values["max-entries"],"--max-entries",1,100000)});
-    const audit=auditPaths(scan.paths,scan);
-    const input=await readDependencyFiles(directory,{optionalManifest:true});
-    const dependencies=input?dependencyInventory(input.manifest,input.lock,input.repository):null;
-    const triage=values.snapshot?triageSnapshot(await readSnapshot(values.snapshot),{staleDays:int(values["stale-days"]??"30","--stale-days",1,3650),asOf:values["as-of"]}):null;
-    if(values.format==="json"){
-      console.log(JSON.stringify({kind:"maintenance-report",repository:audit.repository,audit,dependencies:dependencies?JSON.parse(renderDependencyReport(dependencies,"json")):null,triage},null,2));
-    }else{
-      const parts=[renderReport(audit,values.format).trimEnd(),
-        dependencies?renderDependencyReport(dependencies,values.format).trimEnd():"Dependency inventory: not applicable (no root package.json).",
-        triage?renderReport(triage,values.format).trimEnd():"Issue/PR triage: not supplied (no snapshot; no network requests)."];
-      console.log(parts.join("\n\n---\n\n"));
-    }
+    const maintenance=await buildMaintenanceReport(directory,{snapshotPath:values.snapshot,maxEntries:int(values["max-entries"],"--max-entries",1,100000),staleDays:int(values["stale-days"]??"30","--stale-days",1,3650),asOf:values["as-of"]});
+    console.log(renderMaintenanceReport(maintenance,values.format).trimEnd());
     return;
   }
   if(Boolean(values.repo)===Boolean(values.snapshot))throw new TypeError("Choose exactly one of --repo or --snapshot.");

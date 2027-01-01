@@ -1,0 +1,96 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { mkdtemp, mkdir, writeFile, rm, symlink } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { spawnSync } from "node:child_process";
+import { auditPaths, triageSnapshot } from "../src/core.mjs";
+import { dependencyInventory, renderDependencyReport } from "../src/dependencies.mjs";
+import { createDashboard, renderDashboard, MAX_DASHBOARD_REPOSITORIES } from "../src/dashboard.mjs";
+
+const cli=fileURLToPath(new URL("../bin/maintainer-toolkit.mjs",import.meta.url));
+const report=(repository,paths=[],extra={})=>({kind:"maintenance-report",repository,audit:auditPaths(paths),dependencies:null,triage:null,...extra});
+const entry=(report,source="imported-report")=>({source,report});
+const temp=async run=>{const dir=await mkdtemp(join(tmpdir(),"toolkit-dashboard-"));try{await run(dir);}finally{await rm(dir,{recursive:true,force:true});}};
+test("dashboard counts observed gaps and unknown checks separately, without assigning a score",()=>{
+  const full=report("full",["README.md","LICENSE"]);
+  const partial=report("partial",[],{audit:auditPaths(["README.md"],{truncated:true})});
+  const d=createDashboard([entry(full),entry(partial,"local-checkout")]);
+  assert.equal(d.summary.repositories,2);
+  assert.equal(d.summary.partialAudits,1);
+  assert.equal(d.repositories[0].audit.present,2);
+  assert.equal(d.repositories[0].audit.missing,7);
+  assert.equal(d.repositories[1].audit.missing,0);
+  assert.equal(d.repositories[1].audit.unknown,8);
+  assert.equal(d.summary.triageSnapshots,0);
+  assert.equal(d.repositories[0].triage,null);
+  assert.ok(!Object.hasOwn(d.summary,"score"));
+});
+test("partial and omitted checks stay unknown rather than missing",()=>{
+  const r=report("sparse");
+  r.audit.checks=[{id:"readme",status:"missing"}];r.audit.truncated=true;
+  const d=createDashboard([entry(r)]);
+  assert.equal(d.repositories[0].audit.missing,0);
+  assert.equal(d.repositories[0].audit.unknown,9);
+  assert.equal(d.repositories[0].audit.checks.find(c=>c.id==="ci").status,"not-reported");
+});
+test("snapshot and dependency evidence is derived from items, not untrusted summary counts",()=>{
+  const m={dependencies:{alpha:"1.2.3"}};
+  const dep=JSON.parse(renderDependencyReport(dependencyInventory(m,{lockfileVersion:3,packages:{"":m,"node_modules/alpha":{version:"1.2.3"}}}),"json"));
+  const tri=triageSnapshot({repository:"synthetic",asOf:"2027-01-01",issues:[{number:1,title:"Synthetic",state:"open",updated_at:"2026-10-01",labels:[],assignees:[]}],pullRequests:[],truncated:true});
+  dep.counts.declarations=999;tri.counts.issues=999;
+  const d=createDashboard([entry(report("fixture",["README.md"],{dependencies:dep,triage:tri}))]);
+  const r=d.repositories[0];
+  assert.equal(r.dependencies.declarations,1);
+  assert.equal(r.dependencies.locked,1);
+  assert.equal(r.dependencies.updatesReported,null);
+  assert.equal(r.triage.issues,1);
+  assert.equal(r.triage.inactive,1);
+  assert.equal(r.triage.truncated,true);
+});
+test("HTML is a self-contained static page with untrusted names escaped",()=>{
+  const name='Test </h3><img src=x onerror="alert(1)"> & <script>alert(2)</script>';
+  const d=createDashboard([entry(report(name))]);
+  const html=renderDashboard(d,"html");
+  assert.ok(html.startsWith("<!doctype html>"));
+  assert.ok(!html.includes("<img")&&!html.includes("<script>"));
+  assert.ok(html.includes("&lt;img")&&html.includes("&amp;"));
+  assert.ok(html.includes("Content-Security-Policy"));
+  assert.ok(html.includes("No issue/PR snapshot supplied"));
+  const markdown=renderDashboard(d,"markdown");
+  assert.ok(!markdown.includes("<img"));
+  assert.equal(JSON.parse(renderDashboard(d,"json")).repositories[0].repository,name);
+});
+test("duplicate labels and malformed imported sections are handled",()=>{
+  const d=createDashboard([entry(report("project")),entry(report("project"))]);
+  assert.deepEqual(d.repositories.map(r=>r.label),["project","project (2)"]);
+  const collision=createDashboard(["project","project (2)","project"].map(name=>entry(report(name))));
+  assert.deepEqual(collision.repositories.map(r=>r.label),["project","project (2)","project (3)"]);
+  assert.throws(()=>createDashboard([]),/requires/);
+  assert.throws(()=>createDashboard(Array.from({length:MAX_DASHBOARD_REPOSITORIES+1},()=>entry(report("project")))),/requires/);
+  assert.throws(()=>createDashboard([entry({kind:"audit"})]),/maintenance-report/);
+  assert.throws(()=>createDashboard([entry(report("bad",[],{dependencies:{kind:"dependencies",items:[],registryMode:"false"}}))]),/Invalid dependency/);
+  const x=report("bad");x.audit.checks=[{id:"readme",status:"present"},{id:"readme",status:"missing"}];
+  assert.throws(()=>createDashboard([entry(x)]),/duplicate/);
+});
+test("CLI generates dashboard from multiple local checkouts and imported JSON reports",async()=>{
+  await temp(async dir=>{
+    const a=join(dir,"first"),b=join(dir,"second");
+    await mkdir(a);await mkdir(b);await writeFile(join(a,"README.md"),"# first");
+    await writeFile(join(b,"package.json"),JSON.stringify({dependencies:{demo:"1.0.0"}}));
+    const json=spawnSync(process.execPath,[cli,"report",b,"--format","json"],{encoding:"utf8"});
+    assert.equal(json.status,0,json.stderr);
+    const path=join(dir,"report.json");await writeFile(path,json.stdout);
+    let run=spawnSync(process.execPath,[cli,"dashboard",a,"--report",path,"--format","json"],{encoding:"utf8"});
+    assert.equal(run.status,0,run.stderr);const d=JSON.parse(run.stdout);
+    assert.equal(d.summary.repositories,2);assert.equal(d.repositories[0].source,"local-checkout");
+    assert.equal(d.repositories[1].source,"imported-report");assert.equal(d.repositories[1].dependencies.declarations,1);
+    run=spawnSync(process.execPath,[cli,"dashboard",a,b],{encoding:"utf8"});
+    assert.equal(run.status,0,run.stderr);assert.ok(run.stdout.includes("<!doctype html>"));
+    assert.equal(spawnSync(process.execPath,[cli,"dashboard"]).status,2);
+    assert.equal(spawnSync(process.execPath,[cli,"dashboard","--report",path,"--max-entries","5"]).status,2);
+    const linked=join(dir,"linked.json");await symlink(path,linked);
+    assert.equal(spawnSync(process.execPath,[cli,"dashboard","--report",linked]).status,2);
+  });
+});

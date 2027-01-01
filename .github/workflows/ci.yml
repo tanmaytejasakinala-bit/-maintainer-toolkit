@@ -20,6 +20,17 @@ jobs:
       - run: node bin/maintainer-toolkit.mjs triage --snapshot examples/snapshot.json --format markdown
       - run: node bin/maintainer-toolkit.mjs dependencies examples/npm-project --format json
       - run: node bin/maintainer-toolkit.mjs report . --snapshot examples/snapshot.json --format markdown
+      - name: Generate synthetic dashboard demo
+        run: |
+          node bin/maintainer-toolkit.mjs report examples/npm-project --snapshot examples/snapshot.json --format json > "$RUNNER_TEMP/synthetic-dashboard-report.json"
+          node bin/maintainer-toolkit.mjs dashboard . --report "$RUNNER_TEMP/synthetic-dashboard-report.json" > "$RUNNER_TEMP/maintenance-dashboard-demo.html"
+          node bin/maintainer-toolkit.mjs dashboard . examples/npm-project --format json > "$RUNNER_TEMP/dashboard-smoke.json"
+          node -e 'const fs=require("node:fs"); const r=JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP+"/dashboard-smoke.json")); if(r.summary.repositories!==2)process.exit(1)'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: maintenance-dashboard-demo-node-${{ matrix.node }}
+          path: ${{ runner.temp }}/maintenance-dashboard-demo.html
+          retention-days: 14
       - name: Verify distribution
         run: |
           mkdir -p "$RUNNER_TEMP/release-candidate"
@@ -29,6 +40,7 @@ jobs:
           tar -xzf "$RUNNER_TEMP"/release-candidate/*.tgz -C "$RUNNER_TEMP/unpacked"
           node "$RUNNER_TEMP/unpacked/package/bin/maintainer-toolkit.mjs" --help
           node "$RUNNER_TEMP/unpacked/package/bin/maintainer-toolkit.mjs" dependencies "$RUNNER_TEMP/unpacked/package/examples/npm-project" --format json
+          node "$RUNNER_TEMP/unpacked/package/bin/maintainer-toolkit.mjs" dashboard "$RUNNER_TEMP/unpacked/package" "$RUNNER_TEMP/unpacked/package/examples/npm-project" --format json
       - uses: actions/upload-artifact@v4
         with:
           name: maintainer-toolkit-node-${{ matrix.node }}
@@ -81,3 +93,5 @@ jobs:
           test "$REQUIRED_OUTCOME" = failure
           test "$TRAVERSAL_OUTCOME" = failure
           test "$REPORT_ENFORCEMENT_OUTCOME" = failure
+  dashboard-browser:
+    uses: ./.github/workflows/dashboard-browser.yml
